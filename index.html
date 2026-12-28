@@ -479,23 +479,8 @@ td.acts{text-align:right}
       </div>
     </div>
 
-    <div class="card">
-      <h3>Trips <small id="tripCount"></small><span class="toolbar"><button class="btn ghost sm" id="tripClear">Clear filters</button></span></h3>
-      <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-        <div><label for="tQ">Search</label><input id="tQ" placeholder="Driver, vehicle, place, AC" autocomplete="off"></div>
-        <div><label for="tAC">AC</label><select id="tAC"></select></div>
-        <div><label for="tStatus">Status</label><select id="tStatus"><option value="">All</option><option value="done">Done</option><option value="pending">Pending</option></select></div>
-        <div><label for="tClosed">Trip</label><select id="tClosed"><option value="">All</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
-        <div><label for="tPay">Payment</label><select id="tPay"><option value="">All</option><option value="paid">Paid</option><option value="pending">Pending</option></select></div>
-        <div><label for="tFrom">From</label><input id="tFrom" type="date"></div>
-        <div><label for="tTo">To</label><input id="tTo" type="date"></div>
-      </div>
-      <div class="table-wrap" id="tripLog"></div>
-    </div>
-
-
     <!-- Image Download Section -->
-    <div class="card" style="margin-top:16px">
+    <div class="card">
       <h3>Image Downloads <small>Download trip images as ZIP files</small></h3>
       <div class="image-download-card">
         <div class="image-download-header">
@@ -513,6 +498,21 @@ td.acts{text-align:right}
         <div id="imagePreview" class="image-grid"></div>
       </div>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Trips <small id="tripCount"></small><span class="toolbar"><button class="btn ghost sm" id="tripClear">Clear filters</button></span></h3>
+      <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        <div><label for="tQ">Search</label><input id="tQ" placeholder="Driver, vehicle, place, AC" autocomplete="off"></div>
+        <div><label for="tAC">AC</label><select id="tAC"></select></div>
+        <div><label for="tStatus">Status</label><select id="tStatus"><option value="">All</option><option value="done">Done</option><option value="pending">Pending</option></select></div>
+        <div><label for="tClosed">Trip</label><select id="tClosed"><option value="">All</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
+        <div><label for="tPay">Payment</label><select id="tPay"><option value="">All</option><option value="paid">Paid</option><option value="pending">Pending</option></select></div>
+        <div><label for="tFrom">From</label><input id="tFrom" type="date"></div>
+        <div><label for="tTo">To</label><input id="tTo" type="date"></div>
+      </div>
+      <div class="table-wrap" id="tripLog"></div>
+    </div>
+
 
     <div class="card" style="margin-top:16px">
       <h3>Database <small id="dbCount"></small></h3>
