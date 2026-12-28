@@ -420,19 +420,6 @@ td.acts{text-align:right}
         <div class="table-wrap" style="margin-top:16px" id="destinationTable"></div>
       </div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h3>Route Expenses <small>expenses per route (A to B)</small></h3>
-      <p class="hint">Add expenses for specific routes. When a trip uses this route, the expense is automatically added.</p>
-      <div class="row">
-        <div><label for="routeFrom">From</label><input id="routeFrom" list="routeFromList" placeholder="Select or type from"></div>
-        <div><label for="routeTo">To</label><input id="routeTo" list="routeToList" placeholder="Select or type to"></div>
-        <div><label for="routeExpense">Expense Amount (₹)</label><input id="routeExpense" type="number" placeholder="0" min="0" step="0.01"></div>
-      </div>
-      <datalist id="routeFromList"></datalist>
-      <datalist id="routeToList"></datalist>
-      <button class="btn pri" id="addRouteExpense">Add route expense</button>
-      <div class="table-wrap" style="margin-top:16px" id="routeExpenseTable"></div>
-    </div>
   </section>
 
   <!-- ALERTS -->
@@ -478,8 +465,8 @@ td.acts{text-align:right}
       <div class="table-wrap" id="loginTable"></div>
     </div>
 
-    </div>   <!-- end of the Logins card (already there) -->
-  </section> <!-- ADD THIS: closes #database -->
+    </div>
+  </section>
 
   <!-- LOG -->
   <section class="page" id="log">
@@ -506,15 +493,6 @@ td.acts{text-align:right}
       <div class="table-wrap" id="tripLog"></div>
     </div>
 
-    <div class="card" style="margin-top:16px">
-      <h3>Images <small id="imgCount"></small></h3>
-      <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-        <div><label for="iAC">AC</label><select id="iAC"></select></div>
-        <div><label for="iFrom">From</label><input id="iFrom" type="date"></div>
-        <div><label for="iTo">To</label><input id="iTo" type="date"></div>
-      </div>
-      <div class="image-grid" id="logImages"></div>
-    </div>
 
     <!-- Image Download Section -->
     <div class="card" style="margin-top:16px">
@@ -525,7 +503,12 @@ td.acts{text-align:right}
             <label for="imageDateSelect">Select Date</label>
             <input type="date" id="imageDateSelect" style="max-width:200px">
           </div>
-          <button class="btn pri" id="downloadImagesBtn">Download ZIP</button>
+          <div class="toolbar">
+            <button class="btn ghost sm" id="selectAllImgsBtn">Select all</button>
+            <button class="btn danger sm" id="deleteSelectedImgsBtn" disabled>Delete selected (0)</button>
+            <button class="btn danger sm" id="deleteDateImgsBtn">Delete all for date</button>
+            <button class="btn pri" id="downloadImagesBtn">Download ZIP</button>
+          </div>
         </div>
         <div id="imagePreview" class="image-grid"></div>
       </div>
@@ -1098,12 +1081,9 @@ $('#generateTrips').onclick=async()=>{
       if(rows.length)await updateRow('destination',rows[0].$id,{type});else await createRow('destination',{place,type});
       added.push(place);
     }
-    // Calculate route expenses
     for(const l of lines){
-      const routeExpense=data.trip_expense.find(r=>low(r.from_place)===low(l.from)&&low(r.to_place)===low(l.to)&&r.active==='Yes');
-      const routeAmount=routeExpense?+routeExpense.expense_amount||0:0;
       const uniqueId=`${date}_${l.vehicle}_${Date.now()}`;
-      await createRow('salary',{trip_date:date,ac_name:ac,driver_name:l.driver,vehicle_no:l.vehicle,from_place:l.from,to_place:l.to,amount:0,cash_amount:0,bank_amount:0,status:'Pending',closed:'',source:'admin',extras:'{}',other_amount:0,other_note:'',edit_request:'',edit_access:'',payment_status:'Pending',paid_date:'',paid_by:'',unique_id:uniqueId,image_url:'',bank_reference:'',route_expense:routeAmount});
+      await createRow('salary',{trip_date:date,ac_name:ac,driver_name:l.driver,vehicle_no:l.vehicle,from_place:l.from,to_place:l.to,amount:0,cash_amount:0,bank_amount:0,status:'Pending',closed:'',source:'admin',extras:'{}',other_amount:0,other_note:'',edit_request:'',edit_access:'',payment_status:'Pending',paid_date:'',paid_by:'',unique_id:uniqueId,image_url:'',bank_reference:''});
     }
     toast(`${lines.length} trip(s) saved for ${fmtLong(date)}`+(added.length?` · added to Masters: ${[...new Set(added)].join(', ')}`:''),5000);
     $('#tripLines').innerHTML='';await refresh(true);
@@ -1221,10 +1201,6 @@ function renderMasters(){
   setHTML($('#mappingTable'),tableHTML([['AC','ac_name'],['Vehicle','vehicle_no'],['Driver','driver_name'],['Phone','driver_phone'],['Active','active']],data.database,r=>ib('trash','Delete',`removeRow('database','${r.$id}')`,'del')));
   setHTML($('#destinationTable'),tableHTML([['Place','place'],['Use as','type']],data.destination,r=>ib('trash','Delete',`removeRow('destination','${r.$id}')`,'del')));
   
-  // Route expenses
-  setHTML($('#routeFromList'),[...new Set(data.destination.filter(d=>d.type==='From'||d.type==='Both').map(d=>d.place))].map(p=>`<option value="${esc(p)}">`).join(''));
-  setHTML($('#routeToList'),[...new Set(data.destination.filter(d=>d.type==='To'||d.type==='Both').map(d=>d.place))].map(p=>`<option value="${esc(p)}">`).join(''));
-  setHTML($('#routeExpenseTable'),tableHTML([['From','from_place'],['To','to_place'],['Amount','_amount'],['Status','_st']],data.trip_expense.map(r=>({...r,_amount:inr(+r.expense_amount||0),_st:r.active==='No'?'Hidden':'Active'})),r=>ib('trash','Delete',`removeRow('trip_expense','${r.$id}')`,'del')));
 }
 async function removeRow(t,id){
   if(!await askConfirm('Delete this record?','This row will be removed permanently.',{ok:'Delete',danger:true}))return;
@@ -1242,11 +1218,6 @@ $('#addDestination').onclick=async()=>{
   const place=$('#destinationPlace').value.trim();
   if(!place)return toast('Enter a place');
   try{await createRow('destination',{place,type:$('#destinationType').value});$('#destinationPlace').value='';toast('Destination added');refresh()}catch(e){toast(e.message)}
-};
-$('#addRouteExpense').onclick=async()=>{
-  const from=$('#routeFrom').value.trim(),to=$('#routeTo').value.trim(),amount=parseFloat($('#routeExpense').value)||0;
-  if(!from||!to||amount<=0)return toast('Fill in all fields with valid amount');
-  try{await createRow('trip_expense',{from_place:from,to_place:to,expense_amount:amount,expense_type:'route',active:'Yes',created_by:'admin'});$('#routeFrom').value='';$('#routeTo').value='';$('#routeExpense').value='';toast('Route expense added');refresh()}catch(e){toast(e.message)}
 };
 
 /* ---------- ALERTS ---------- */
@@ -1327,7 +1298,6 @@ window.setLoginPassword=setLoginPassword;
 
 /* ---------- LOG ---------- */
 const TF={q:'',ac:'',status:'',closed:'',pay:'',from:'',to:''};
-const IF={ac:'',from:'',to:''};
 const DB_ALL=['salary','database','destination','trip_expense','expense_type','payment_log','image_log','alert','user'];
 const DB_LABEL={salary:'Trips',database:'AC mapping',destination:'Destinations',trip_expense:'Route expenses',expense_type:'Columns',payment_log:'Payments',image_log:'Image log',alert:'Alerts',user:'Logins'};
 let dbQ='',dbFrom='',dbTo='';
@@ -1361,24 +1331,6 @@ function renderTrips(){
   setHTML($('#tripLog'),tripTable(rows,true));
 }
 
-function imageRows(){
-  return data.salary.filter(r=>r.image_url&&(!IF.ac||r.ac_name===IF.ac)&&(!IF.from||r.trip_date>=IF.from)&&(!IF.to||r.trip_date<=IF.to)).sort(sortNewest);
-}
-function renderImages(){
-  fillAC($('#iAC'),IF.ac);
-  const imgs=imageRows();
-  $('#imgCount').textContent=`${imgs.length} images`;
-  setHTML($('#logImages'),imgs.length?imgs.map(img=>`
-    <div class="image-item">
-      <a href="${esc(img.image_url)}" target="_blank" rel="noopener"><img src="${esc(img.image_url)}" alt="Trip image" loading="lazy"></a>
-      <div class="image-info">
-        <div>${esc(img.trip_date)} · ${esc(img.ac_name)}</div>
-        <div>${esc(img.vehicle_no)} · ${esc(img.driver_name)}</div>
-      </div>
-      <button class="delete-btn" onclick="deleteImage('${img.$id}','${esc(img.image_url)}')" title="Delete image">×</button>
-    </div>`).join(''):'<div class="empty">No images match these filters</div>');
-}
-
 function dbRows(){
   const q=dbQ.trim().toLowerCase();
   return data[dbTab].filter(r=>{
@@ -1402,7 +1354,6 @@ function renderDatabase(){
 
 function renderLog(){
   renderTrips();
-  renderImages();
   renderDatabase();
   const dateSelect=$('#imageDateSelect');
   if(!dateSelect.value)dateSelect.value=todayKey();
@@ -1416,9 +1367,6 @@ $('#tQ').oninput=e=>{TF.q=e.target.value;renderTrips()};
 });
 $('#tripClear').onclick=()=>{Object.assign(TF,{q:'',ac:'',status:'',closed:'',pay:'',from:'',to:''});$('#tQ').value='';['tAC','tStatus','tClosed','tPay','tFrom','tTo'].forEach(id=>$('#'+id).value='');renderTrips()};
 
-$('#iAC').onchange=e=>{IF.ac=e.target.value;renderImages()};
-$('#iFrom').onchange=e=>{IF.from=e.target.value;renderImages()};
-$('#iTo').onchange=e=>{IF.to=e.target.value;renderImages()};
 
 $('#dbQ').oninput=e=>{dbQ=e.target.value;renderDatabase()};
 $('#dbFrom').onchange=e=>{dbFrom=e.target.value;renderDatabase()};
@@ -1526,51 +1474,86 @@ $('#createTables').onclick=async()=>{
 };
 
 /* ---------- IMAGE DOWNLOAD ---------- */
+const IMG_SEL=new Set();
+let imgDate='';
+const dateImages=()=>data.salary.filter(r=>r.trip_date===$('#imageDateSelect').value&&r.image_url);
+function imgActionState(images){
+  const n=images.filter(r=>IMG_SEL.has(r.$id)).length;
+  $('#deleteSelectedImgsBtn').textContent=`Delete selected (${n})`;
+  $('#deleteSelectedImgsBtn').disabled=n===0;
+  $('#deleteDateImgsBtn').disabled=images.length===0;
+  $('#selectAllImgsBtn').disabled=images.length===0;
+}
 async function loadImagePreview(date){
   const previewEl=$('#imagePreview');
+  if(date!==imgDate){IMG_SEL.clear();imgDate=date}
   const images=data.salary.filter(r=>r.trip_date===date&&r.image_url);
-  
   if(images.length===0){
     previewEl.innerHTML='<div class="empty">No images found for this date</div>';
+    imgActionState(images);
     return;
   }
-  
   previewEl.innerHTML=images.map(img=>`
-    <div class="image-item">
-      <img src="${img.image_url}" alt="Trip image" loading="lazy">
+    <div class="image-item${IMG_SEL.has(img.$id)?' selected':''}">
+      <label style="position:absolute;top:8px;left:8px;z-index:2"><input type="checkbox" class="img-check" data-id="${img.$id}" ${IMG_SEL.has(img.$id)?'checked':''}></label>
+      <img src="${esc(img.image_url)}" alt="Trip image" loading="lazy">
       <div class="image-info">
-        <div>${img.vehicle_no}</div>
-        <div>${img.driver_name}</div>
+        <div>${esc(img.vehicle_no)}</div>
+        <div>${esc(img.driver_name)}</div>
       </div>
-      <button class="delete-btn" onclick="deleteImage('${img.$id}','${img.image_url}')" title="Delete image">×</button>
+      <button class="delete-btn" onclick="deleteImage('${img.$id}','${esc(img.image_url)}')" title="Delete image">×</button>
     </div>
   `).join('');
+  imgActionState(images);
 }
-
+$('#imagePreview').addEventListener('change',e=>{
+  if(!e.target.classList.contains('img-check'))return;
+  e.target.checked?IMG_SEL.add(e.target.dataset.id):IMG_SEL.delete(e.target.dataset.id);
+  e.target.closest('.image-item').classList.toggle('selected',e.target.checked);
+  imgActionState(dateImages());
+});
+$('#selectAllImgsBtn').onclick=()=>{
+  const rows=dateImages();
+  const allOn=rows.length>0&&rows.every(r=>IMG_SEL.has(r.$id));
+  rows.forEach(r=>allOn?IMG_SEL.delete(r.$id):IMG_SEL.add(r.$id));
+  loadImagePreview($('#imageDateSelect').value);
+};
 $('#imageDateSelect').onchange=function(){loadImagePreview(this.value)};
 
+async function deleteImageRows(rows){
+  const supabase=window.supabase.createClient(SUPABASE_CONFIG.url,SUPABASE_CONFIG.anonKey);
+  const paths=rows.map(r=>{const parts=r.image_url.split('/');return `${parts[parts.length-2]}/${parts[parts.length-1]}`});
+  const {error}=await supabase.storage.from(SUPABASE_CONFIG.bucket).remove(paths);
+  if(error)throw error;
+  for(const r of rows){await updateRow('salary',r.$id,{image_url:''});IMG_SEL.delete(r.$id)}
+  return rows.length;
+}
+async function runImageDelete(rows){
+  try{
+    const n=await deleteImageRows(rows);
+    toast(`Deleted ${n} image${n===1?'':'s'}`);
+    refresh();
+  }catch(e){toast('Failed to delete images: '+e.message)}
+}
 async function deleteImage(tripId,imageUrl){
   if(!await askConfirm('Delete image','This photo will be removed from the trip. This cannot be undone.',{ok:'Delete',danger:true}))return;
-  
-  try{
-    // Delete from Supabase
-    const supabase=window.supabase.createClient(SUPABASE_CONFIG.url,SUPABASE_CONFIG.anonKey);
-    const urlParts=imageUrl.split('/');
-    const fileName=urlParts[urlParts.length-1];
-    const dateStr=urlParts[urlParts.length-2];
-    const filePath=`${dateStr}/${fileName}`;
-    
-    const {error}=await supabase.storage.from(SUPABASE_CONFIG.bucket).remove([filePath]);
-    if(error)throw error;
-    
-    // Update Appwrite record
-    await updateRow('salary',tripId,{image_url:''});
-    
-    toast('Image deleted successfully');
-    refresh();
-  }catch(e){toast('Failed to delete image: '+e.message)}
+  await runImageDelete([{$id:tripId,image_url:imageUrl}]);
 }
 window.deleteImage=deleteImage;
+
+$('#deleteSelectedImgsBtn').onclick=async()=>{
+  const rows=dateImages().filter(r=>IMG_SEL.has(r.$id));
+  if(!rows.length)return toast('Select at least one image');
+  if(!await askConfirm('Delete selected images',`This removes ${rows.length} selected image${rows.length===1?'':'s'}. This cannot be undone.`,{ok:'Delete',danger:true}))return;
+  await runImageDelete(rows);
+};
+$('#deleteDateImgsBtn').onclick=async()=>{
+  const date=$('#imageDateSelect').value;
+  const rows=dateImages();
+  if(!rows.length)return toast('No images for this date');
+  if(!await askConfirm('Delete all images for this date',`This removes all ${rows.length} image${rows.length===1?'':'s'} from ${fmtLong(date)}. This cannot be undone.`,{ok:'Delete all',danger:true}))return;
+  await runImageDelete(rows);
+};
 
 $('#downloadImagesBtn').onclick=async()=>{
   const date=$('#imageDateSelect').value;
